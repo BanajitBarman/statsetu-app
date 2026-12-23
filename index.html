@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>StatSetu: statistics in your browser</title>
+<meta name="description" content="Free statistics software that runs in your browser. Open SPSS, Excel or CSV files, run tests and regressions, and draw graphs. Your data stays on your computer.">
+<link rel="canonical" href="https://banajitbarman.github.io/statsetu-app/">
+<meta property="og:title" content="StatSetu: statistics in your browser">
+<meta property="og:description" content="Free statistics software that runs in your browser. Open SPSS, Excel or CSV files, run tests and regressions, and draw graphs. Your data stays on your computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://banajitbarman.github.io/statsetu-app/">
+<meta property="og:image" content="https://banajitbarman.github.io/statsetu-app/icons/icon-512.png">
+<meta name="theme-color" content="#17323a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="bar"><span id="brand"><img src="icons/icon.svg" alt="" width="24" height="24">StatSetu</span><nav id="menus" role="menubar" aria-label="Main menu"></nav><span id="file"></span></header>
+<nav id="tabs" role="tablist" aria-label="Views">
+  <button role="tab" data-view="data">Data</button><button role="tab" data-view="vars">Variables</button><button role="tab" data-view="out">Output <span id="count"></span></button>
+  <span id="tools"></span>
+</nav>
+<main>
+  <section id="data" role="tabpanel" aria-label="Data">
+    <div id="cellbar"><output id="cellname"></output><input id="cellvalue" aria-label="Value of the selected cell" autocomplete="off" spellcheck="false"></div>
+    <div id="grid" role="group" aria-label="Data grid. Use the arrow keys to move and type to edit.">
+      <div id="corner"></div><div id="heads"><div></div></div><div id="nums"><div></div></div>
+      <div id="scroll"><div id="space"></div><div id="cells"></div><input id="edit" class="idle" aria-label="Edit cell" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div id="welcome"></div>
+  </section>
+  <section id="vars" role="tabpanel" aria-label="Variables"></section>
+  <section id="out" role="tabpanel" aria-label="Output"></section>
+</main>
+<footer id="status"><span id="st1" role="status"></span><span id="st2"></span></footer>
+<div id="tip" hidden></div>
+<input type="file" id="pick" accept=".sav,.zsav,.xlsx,.xlsm,.csv,.tsv,.txt,.dat,.json" hidden>
+<script type="module" src="js/app.js"></script>
+<noscript>StatSetu needs JavaScript to run.</noscript>
+</body>
+</html>
