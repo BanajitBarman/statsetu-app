@@ -3,6 +3,7 @@ import * as M from './data.js';
 import { PROCS, runProc } from './procs.js';
 import { readSav } from './sav.js';
 import { readXlsx } from './xlsx.js';
+import { scanWindow } from './scanui.js';
 import { chartSVG, chartTable, CHART_CSS, esc, MARKS, SIZES, markSize, styleParts, styleVars } from './charts.js';
 
 const $ = s => document.querySelector(s);
@@ -47,8 +48,8 @@ function render() {
   if (view === 'out' && items.length) T.append(h('button', { className: 'btn', onclick: exportHTML }, 'Export HTML'), h('button', { className: 'btn', onclick: () => print() }, 'Print or save PDF'));
   if (view === 'data') { $('#welcome').hidden = ds.vars.length > 0; drawGrid(); } else if (view === 'vars') drawVars(); else drawOut();
 }
-$('#welcome').append(h('div', {}, h('img', { src: 'icons/icon.svg', alt: 'StatSetu', width: 72, height: 72 }), h('h1', {}, 'Open some data to begin'), h('p', {}, 'Open an SPSS (.sav), Excel (.xlsx) or CSV file, or paste a table copied from a spreadsheet. Your data stays on this computer.'),
-  h('div', { className: 'row' }, h('button', { className: 'btn pri', onclick: () => $('#pick').click() }, 'Open a file'), h('button', { className: 'btn', onclick: blank }, 'Type in data'), h('button', { className: 'btn', onclick: example }, 'Use the example data'))));
+$('#welcome').append(h('div', {}, h('img', { src: 'icons/icon.svg', alt: 'StatSetu', width: 72, height: 72 }), h('h1', {}, 'Open some data to begin'), h('p', {}, 'Open an SPSS (.sav), Excel (.xlsx) or CSV file, scan a printed table with your camera, or paste a table copied from a spreadsheet. Your data stays on this computer.'),
+  h('div', { className: 'row' }, h('button', { className: 'btn pri', onclick: () => $('#pick').click() }, 'Open a file'), h('button', { className: 'btn', onclick: () => scan() }, 'Scan a table'), h('button', { className: 'btn', onclick: blank }, 'Type in data'), h('button', { className: 'btn', onclick: example }, 'Use the example data'))));
 function blank() { openDataset({ ...M.emptyDataset(), n: 1, vars: [M.makeVar('var1', { data: [null] })] }, 'Type a value and press Enter.'); }
 function example() { confirmReplace(() => openDataset(M.sampleDataset(), 'Example data opened. The numbers are simulated.')); }
 
@@ -233,7 +234,13 @@ const deleteCases = needData(() => { const B = box(), k = Math.min(B.r1, ds.n - 
 function download(name, data, type) { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); h('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
 const base = () => ds.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'statsetu';
 const saveProject = () => { download(base() + '.statsetu.json', JSON.stringify({ app: 'statsetu', version: 1, dataset: ds, output: items }), 'application/json'); status('Project saved to your downloads.'); };
+function scan(file) {
+  const make = (rows, header) => M.datasetFromRows(rows, { header, comma: false, name: 'Scanned table' });
+  scanWindow({ h, file, replaces: ds.vars.length ? ds.name : '', csv: (r, hd) => { download('scanned-table.csv', '\uFEFF' + M.toCSV(make(r, hd)), 'text/csv'); status('Table saved to your downloads.'); },
+    use: (r, hd) => { const x = make(r, hd); openDataset(x, `Imported ${x.n} ${x.n === 1 ? 'case' : 'cases'} and ${x.vars.length} ${x.vars.length === 1 ? 'variable' : 'variables'} from the photo. Check their types in the Variables tab.`); } });
+}
 async function openFile(f) {
+  if (/^image\//.test(f.type)) return scan(f);
   try {
     const buf = await f.arrayBuffer(), sig = new TextDecoder('latin1').decode(buf.slice(0, 48)), ext = /\.(\w+)$/.exec(f.name)?.[1].toLowerCase();
     if (/^\$FL[23]/.test(sig)) {
@@ -325,10 +332,10 @@ document.addEventListener('mousemove', e => { const t = e.target.closest?.('[dat
 /* ---------- menus ---------- */
 const P = (f) => PROCS.filter(f).map(p => [p.name, () => procDialog(p)]);
 const groups = [...new Set(PROCS.filter(p => p.menu).map(p => p.menu))];
-const about = () => dialog('About StatSetu', [h('p', {}, 'StatSetu is a statistics program that runs in your browser. It is an independent project and is not connected with IBM or SPSS.'), h('p', {}, 'Files you open are read on this computer. Your work is kept in this browser, and clearing the browser\'s site data erases it, so save a project file for anything important.'), h('p', { className: 'hint' }, 'Version 0.4. Check important results against another program before you publish them.')]);
-const how = () => dialog('Getting started', h('ol', {}, ['Open an SPSS, Excel or CSV file, paste a table from a spreadsheet, or use the example data from the File menu.', 'In the Variables tab, add labels, value labels and codes that mean "missing".', 'Choose a test from the Analyze menu. Select variables on the left and move them with the arrow button, or double-click them.', 'Read the results in the Output tab. Copy tables into Word, or save charts as PNG or SVG. Edit graph, under each chart, changes its titles, text sizes, colours and markers.'].map(t => h('li', {}, t))));
+const about = () => dialog('About StatSetu', [h('p', {}, 'StatSetu is a statistics program that runs in your browser. It is an independent project and is not connected with IBM or SPSS.'), h('p', {}, 'Files you open are read on this computer. Your work is kept in this browser, and clearing the browser\'s site data erases it, so save a project file for anything important.'), h('p', { className: 'hint' }, 'Version 0.5. Photos of tables are read by Tesseract (tesseract.js 7, Apache License 2.0; English language data, MIT), which runs in this browser. Check important results against another program before you publish them.')]);
+const how = () => dialog('Getting started', h('ol', {}, ['Open an SPSS, Excel or CSV file, paste a table from a spreadsheet, or use the example data from the File menu.', 'To turn a printed table into data, choose Scan a table from a photo in the File menu, then check every value against the photo.', 'In the Variables tab, add labels, value labels and codes that mean "missing".', 'Choose a test from the Analyze menu. Select variables on the left and move them with the arrow button, or double-click them.', 'Read the results in the Output tab. Copy tables into Word, or save charts as PNG or SVG. Edit graph, under each chart, changes its titles, text sizes, colours and markers.'].map(t => h('li', {}, t))));
 const MENUS = {
-  File: [['New data', () => confirmReplace(blank)], ['Open file…', () => $('#pick').click(), KEY + 'O'], ['Open example data', example], '-', ['Save project', saveProject, KEY + 'S'], ['Export data as CSV', needData(() => download(base() + '.csv', '\uFEFF' + M.toCSV(ds), 'text/csv'))], ['Export output as HTML', () => items.length ? exportHTML() : status('There is no output to export.')]],
+  File: [['New data', () => confirmReplace(blank)], ['Open file…', () => $('#pick').click(), KEY + 'O'], ['Scan a table from a photo…', () => scan()], ['Open example data', example], '-', ['Save project', saveProject, KEY + 'S'], ['Export data as CSV', needData(() => download(base() + '.csv', '\uFEFF' + M.toCSV(ds), 'text/csv'))], ['Export output as HTML', () => items.length ? exportHTML() : status('There is no output to export.')]],
   Edit: [['Undo', () => step(undo, redo), KEY + 'Z', () => undo.length], ['Redo', () => step(redo, undo), mac ? '⇧⌘Z' : 'Ctrl+Y', () => redo.length], '-', ['Clear selected cells', needData(clearCells)], ['Clear all output', () => dialog('Clear all output?', h('p', {}, 'This deletes every result in the Output tab. It cannot be undone.'), 'Clear output', () => { items = []; render(); save(); }), '', () => items.length]],
   Data: [['Select cases…', filterDialog], ['Sort cases…', sortDialog], '-', ['Insert variable', addVar], ['Insert case', insertCase], ['Delete selected cases', deleteCases]],
   Transform: [['Compute variable…', computeDialog], ['Recode into new variable…', recodeDialog]],
